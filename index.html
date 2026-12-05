@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>METRO 911 DISPATCH CAD // TERMINAL 04</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono & Share Tech Mono for authentic terminal look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <!-- Tone.js for subtle optional synthesized UI blips (no external audio files) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        :root {
+            --cad-bg: #050a14;
+            --cad-panel: #0a1324;
+            --cad-border: #1e3a5f;
+            --cad-cyan: #00f0ff;
+            --cad-green: #00ff66;
+            --cad-red: #ff2a55;
+            --cad-amber: #ffb800;
+            --cad-pink: #ff4d94;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #020408;
+            font-family: 'JetBrains Mono', monospace;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
+
+        /* 9:16 Vertical Container optimized for Reels / TikTok */
+        .phone-frame {
+            position: relative;
+            width: 100vw;
+            max-width: 430px;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 880px;
+            background: radial-gradient(circle at 50% 20%, #0d1b33 0%, var(--cad-bg) 85%);
+            border: 1px solid #1e3a5f;
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.12), inset 0 0 30px rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.6s ease;
+        }
+
+        /* Wholesome mode theme shift */
+        .phone-frame.wholesome-mode {
+            background: radial-gradient(circle at 50% 30%, #2b0c22 0%, #090612 88%);
+            border-color: rgba(255, 77, 148, 0.5);
+            box-shadow: 0 0 50px rgba(255, 77, 148, 0.25), inset 0 0 35px rgba(255, 42, 85, 0.15);
+        }
+
+        /* Fullscreen clean recording mode */
+        body.recording-clean .phone-frame {
+            max-width: 100vw;
+            max-height: 100dvh;
+            border: none;
+            border-radius: 0;
+        }
+
+        /* CRT Scanline & Grid Overlay */
+        .crt-overlay {
+            position: absolute;
+            inset: 0;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 6px 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        .cad-grid-bg {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .wholesome-mode .cad-grid-bg {
+            background-image: 
+                linear-gradient(to right, rgba(255, 77, 148, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 77, 148, 0.06) 1px, transparent 1px);
+        }
+
+        /* Custom Scrollbar for Transcript */
+        .transcript-scroll::-webkit-scrollbar {
+            width: 3px;
+        }
+        .transcript-scroll::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        .transcript-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 240, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        /* Animations */
+        @keyframes pulseRed {
+            0%, 100% { background-color: rgba(255, 42, 85, 0.18); border-color: #ff2a55; box-shadow: 0 0 12px rgba(255, 42, 85, 0.35); }
+            50% { background-color: rgba(255, 42, 85, 0.05); border-color: rgba(255, 42, 85, 0.4); box-shadow: none; }
+        }
+
+        @keyframes pulsePink {
+            0%, 100% { background-color: rgba(255, 77, 148, 0.22); border-color: #ff4d94; box-shadow: 0 0 16px rgba(255, 77, 148, 0.45); }
+            50% { background-color: rgba(255, 77, 148, 0.08); border-color: rgba(255, 77, 148, 0.5); box-shadow: none; }
+        }
+
+        .alert-banner-urgent {
+            animation: pulseRed 1.2s infinite ease-in-out;
+        }
+
+        .alert-banner-wholesome {
+            animation: pulsePink 1.4s infinite ease-in-out;
+        }
+
+        @keyframes waveBar {
+            0%, 100% { height: 4px; }
+            50% { height: 22px; }
+        }
+
+        .wave-bar {
+            width: 3px;
+            border-radius: 2px;
+            background-color: var(--cad-cyan);
+            animation: waveBar 0.7s infinite ease-in-out;
+        }
+
+        .wholesome-mode .wave-bar {
+            background-color: var(--cad-pink);
+        }
+
+        @keyframes floatHeart {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.9;
+            }
+            85% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-480px) scale(1.2) rotate(18deg);
+                opacity: 0;
+            }
+        }
+
+        .pixel-heart {
+            position: absolute;
+            bottom: 40px;
+            pointer-events: none;
+            z-index: 35;
+            animation: floatHeart linear forwards;
+            filter: drop-shadow(0 0 6px rgba(255, 77, 148, 0.8));
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(14px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .verdict-pop {
+            animation: slideUpFade 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .blink-cursor::after {
+            content: '█';
+            animation: blink 0.8s infinite;
+            margin-left: 2px;
+            color: var(--cad-cyan);
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main 9:16 CAD Screen Frame -->
+    <div id="cadFrame" class="phone-frame rounded-none sm:rounded-2xl">
+        <div class="cad-grid-bg"></div>
+        <div class="crt-overlay"></div>
+        <div id="heartsContainer" class="absolute inset-0 overflow-hidden pointer-events-none z-30"></div>
+
+        <!-- TOP HEADER BAR -->
+        <header class="relative z-10 px-3.5 pt-3.5 pb-2.5 border-b border-cyan-900/70 bg-slate-950/80 backdrop-blur-sm">
+            <div class="flex items-center justify-between text-[10px] tracking-wider text-cyan-400 font-bold">
+                <div class="flex items-center gap-1.5">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="statusText" class="text-emerald-400">SYSTEM: ONLINE</span>
+                </div>
+                <div id="liveClock" class="text-slate-300 font-mono">00:00:00</div>
+            </div>
+
+            <div class="mt-1.5 flex items-center justify-between">
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-widest text-white uppercase">
+                        METRO 911 DISPATCH CAD
+                    </h1>
+                    <p class="text-[10px] text-cyan-400/80 tracking-widest">TERMINAL 04 // UNIT-143</p>
+                </div>
+                <div class="text-right">
+                    <span class="px-2 py-0.5 text-[9px] font-bold bg-cyan-950/90 border border-cyan-500/40 text-cyan-300 rounded">
+                        LIVE FEED
+                    </span>
+                </div>
+            </div>
+
+            <!-- INCOMING 911 CALL BANNER -->
+            <div id="alertBanner" class="mt-2.5 px-3 py-1.5 rounded border alert-banner-urgent flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span id="alertIcon" class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                    <span id="alertBannerText" class="text-[11px] font-extrabold tracking-widest text-rose-400 uppercase">
+                        INCOMING 911 EMERGENCY CALL
+                    </span>
+                </div>
+                <span id="callTimer" class="text-[11px] font-bold text-rose-300 tabular-nums">00:00</span>
+            </div>
+        </header>
+
+        <!-- STAGE 1: CALLER TELEMETRY & WAVEFORM -->
+        <section class="relative z-10 px-3.5 py-2.5 border-b border-cyan-900/50 bg-slate-900/50">
+            <div class="grid grid-cols-2 gap-2 text-[10px]">
+                <div class="bg-slate-950/75 border border-slate-800/90 rounded p-2">
+                    <span class="block text-slate-500 text-[9px] uppercase tracking-wider">CALLER ID</span>
+                    <span id="displayCaller" class="font-bold text-cyan-300 truncate block mt-0.5">ANONYMOUS / ADMIRER</span>
+                </div>
+                <div class="bg-slate-950/75 border border-slate-800/90 rounded p-2">
+                    <span class="block text-slate-500 text-[9px] uppercase tracking-wider">PRIORITY LEVEL</span>
+                    <span id="displayPriority" class="font-bold text-rose-400 block mt-0.5">CODE 1 - URGENT</span>
+                </div>
+                <div class="col-span-2 bg-slate-950/75 border border-slate-800/90 rounded p-2 flex items-center justify-between">
+                    <div>
+                        <span class="block text-slate-500 text-[9px] uppercase tracking-wider">TRIANGULATED LOCATION</span>
+                        <span id="displayLocation" class="font-bold text-amber-300 block mt-0.5">RIGHT BEHIND YOUR SCREEN</span>
+                    </div>
+                    <!-- Live Audio Waveform Visualizer -->
+                    <div id="waveformBox" class="flex items-center gap-0.5 h-6 px-2 bg-slate-900/90 rounded border border-cyan-900/40" title="Live Voice Signal">
+                        <div class="wave-bar" style="animation-delay: 0.0s"></div>
+                        <div class="wave-bar" style="animation-delay: 0.2s"></div>
+                        <div class="wave-bar" style="animation-delay: 0.4s"></div>
+                        <div class="wave-bar" style="animation-delay: 0.1s"></div>
+                        <div class="wave-bar" style="animation-delay: 0.3s"></div>
+                        <div class="wave-bar" style="animation-delay: 0.5s"></div>
+                        <div class="wave-bar" style="animation-delay: 0.15s"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STAGE 2: LIVE DISPATCH TRANSCRIPT LOG -->
+        <main id="transcriptContainer" class="relative z-10 flex-1 px-3.5 py-2.5 overflow-y-auto transcript-scroll flex flex-col gap-2">
+            <div class="flex items-center justify-between text-[9px] text-slate-400 uppercase tracking-widest border-b border-slate-800/80 pb-1">
+                <span>// LIVE VOICE-TO-TEXT TRANSCRIPT</span>
+                <span id="threatBadge" class="px-1.5 py-0.2 bg-rose-950 text-rose-400 border border-rose-500/40 rounded font-bold">
+                    STATUS: CRITICAL
+                </span>
+            </div>
+
+            <!-- Dynamic Log Entries Injected Here -->
+            <div id="logEntries" class="flex flex-col gap-2 text-[11px] leading-relaxed"></div>
+
+            <!-- STAGE 3: FINAL VERDICT CARD (Hidden until sequence finishes) -->
+            <div id="verdictBox" class="hidden mt-1 rounded-lg border-2 border-pink-500/80 bg-gradient-to-br from-rose-950/90 via-slate-950/95 to-pink-950/90 p-3 shadow-lg shadow-pink-500/20">
+                <div class="flex items-center justify-between border-b border-pink-500/30 pb-1.5 mb-2">
+                    <span class="text-[10px] font-extrabold tracking-widest text-pink-300 uppercase flex items-center gap-1.5">
+                        <span>🚨</span> OFFICIAL CAD DISPOSITION
+                    </span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-200 border border-pink-400/40 font-bold">
+                        CASE CLOSED ❤️
+                    </span>
+                </div>
+
+                <div class="space-y-1.5 text-[11px]">
+                    <div class="bg-black/40 rounded px-2.5 py-1.5 border border-pink-500/20">
+                        <span class="text-[9px] text-pink-300/70 block uppercase">INCIDENT CODE</span>
+                        <span id="verdictIncident" class="font-extrabold text-white tracking-wide">10-42 (TOO CUTE TO HANDLE)</span>
+                    </div>
+                    <div class="bg-black/40 rounded px-2.5 py-1.5 border border-pink-500/20">
+                        <span class="text-[9px] text-pink-300/70 block uppercase">VERDICT</span>
+                        <span id="verdictFinding" class="font-extrabold text-pink-400 tracking-wide">GUILTY OF HAVING A BEAUTIFUL SMILE</span>
+                    </div>
+                    <div class="bg-black/40 rounded px-2.5 py-1.5 border border-pink-500/20">
+                        <span class="text-[9px] text-pink-300/70 block uppercase">MANDATORY SENTENCE</span>
+                        <span id="verdictSentence" class="font-extrabold text-emerald-300 tracking-wide">KEEP SMILING ALL DAY ✨</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- FOOTER STATUS BAR -->
+        <footer class="relative z-10 px-3.5 py-2 border-t border-cyan-900/60 bg-slate-950/90 flex items-center justify-between text-[9px] text-slate-400">
+            <span>ENC: AES-256 // CAD-V9.4</span>
+            <button id="showControlsBtn" onclick="toggleRecordingMode(false)" class="hidden text-pink-400 underline font-bold">
+                SHOW CONTROLS
+            </button>
+            <span id="footerRightTag" class="text-cyan-400 font-bold">REC ● 9:16</span>
+        </footer>
+    </div>
+
+    <!-- FLOATING CREATOR CONTROLS (Hidden when "Hide Controls for Recording" is active) -->
+    <div id="creatorToolbar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-[420px] bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 shadow-2xl flex items-center justify-between gap-1.5">
+        <button onclick="restartSequence()" class="flex-1 py-2 px-2.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[11px] font-bold flex items-center justify-center gap-1 transition active:scale-95">
+            <span>↻</span> Replay
+        </button>
+
+        <button onclick="toggleCustomizeModal()" class="flex-1 py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 transition active:scale-95">
+            <span>✎</span> Edit Text
+        </button>
+
+        <button id="soundToggleBtn" onclick="toggleSound()" class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition active:scale-95" title="Toggle Terminal Beeps">
+            🔇
+        </button>
+
+        <button onclick="toggleRecordingMode(true)" class="flex-1 py-2 px-2.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-lg shadow-pink-600/30 transition active:scale-95">
+            <span>🎥</span> Clean Rec
+        </button>
+    </div>
+
+    <!-- OPTIONAL CUSTOMIZE MODAL -->
+    <div id="customizeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-cyan-500/40 rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h2 class="text-xs font-extrabold tracking-wider text-cyan-300 uppercase">Customize 911 Dispatch</h2>
+                <button onclick="toggleCustomizeModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+                <div>
+                    <label class="block text-[10px] text-slate-400 uppercase mb-1">Caller Name</label>
+                    <input id="inputCaller" type="text" value="ANONYMOUS / ADMIRER" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-400 uppercase mb-1">Compliment Line (Log 04)</label>
+                    <textarea id="inputCompliment" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-cyan-400">They are looking at their phone right now... and they have the most dangerously beautiful smile I've ever seen.</textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-400 uppercase mb-1">Final Verdict Line</label>
+                    <input id="inputVerdict" type="text" value="GUILTY OF HAVING A BEAUTIFUL SMILE" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-cyan-400">
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="applyCustomization()" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider transition">
+                    Save & Replay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification for Clean Recording Tip -->
+    <div id="recToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-pink-500/60 text-pink-200 text-[11px] px-4 py-2 rounded-full shadow-xl text-center pointer-events-none">
+        Controls hidden! Tap <span class="font-bold text-white">SHOW CONTROLS</span> at bottom-right anytime.
+    </div>
+
+    <script>
+        // --- STATE & CONFIGURATION ---
+        let config = {
+            caller: "ANONYMOUS / ADMIRER",
+            compliment: "They are looking at their phone right now... and they have the most dangerously beautiful smile I've ever seen.",
+            verdict: "GUILTY OF HAVING A BEAUTIFUL SMILE"
+        };
+
+        let soundEnabled = false;
+        let synth = null;
+        let sequenceTimers = [];
+        let typingInterval = null;
+        let callSeconds = 0;
+        let callTimerInterval = null;
+        let heartInterval = null;
+
+        // --- LIVE CLOCK ---
+        function updateClock() {
+            const now = new Date();
+            const hrs = String(now.getHours()).padStart(2, '0');
+            const mins = String(now.getMinutes()).padStart(2, '0');
+            const secs = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('liveClock').textContent = `${hrs}:${mins}:${secs} EST`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- OPTIONAL SYNTHESIZED TERMINAL AUDIO (Tone.js) ---
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggleBtn');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled && !synth) {
+                try {
+                    Tone.start();
+                    synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.005, decay: 0.04, sustain: 0, release: 0.04 }
+                    }).toDestination();
+                    synth.volume.value = -18;
+                } catch (e) {
+                    console.warn("Audio init skipped:", e);
+                }
+            }
+        }
+
+        function playBlip(freq = 880, duration = "32n") {
+            if (!soundEnabled || !synth) return;
+            try {
+                synth.triggerAttackRelease(freq, duration);
+            } catch (e) {}
+        }
+
+        // --- CALL TIMER ---
+        function startCallTimer() {
+            clearInterval(callTimerInterval);
+            callSeconds = 0;
+            document.getElementById('callTimer').textContent = "00:00";
+            callTimerInterval = setInterval(() => {
+                callSeconds++;
+                const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const s = String(callSeconds % 60).padStart(2, '0');
+                document.getElementById('callTimer').textContent = `${m}:${s}`;
+            }, 1000);
+        }
+
+        // --- FLOATING PIXEL HEARTS ---
+        function spawnPixelHeart() {
+            const container = document.getElementById('heartsContainer');
+            const heart = document.createElement('div');
+            heart.className = 'pixel-heart';
+            const leftPos = Math.random() * 88 + 5;
+            const duration = Math.random() * 2.5 + 3.2;
+            const size = Math.random() * 10 + 14;
+
+            heart.style.left = `${leftPos}%`;
+            heart.style.animationDuration = `${duration}s`;
+            heart.innerHTML = `
+                <svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="#ff4d94">
+                    <path d="M2 2h4v2h4V2h4v2h2v4h-2v2h-2v2h-2v2H6v-2H4v-2H2V8H0V4h2V2z"/>
+                </svg>
+            `;
+            container.appendChild(heart);
+            setTimeout(() => heart.remove(), duration * 1000);
+        }
+
+        function startHearts() {
+            clearInterval(heartInterval);
+            for (let i = 0; i < 5; i++) {
+                setTimeout(spawnPixelHeart, i * 250);
+            }
+            heartInterval = setInterval(spawnPixelHeart, 650);
+        }
+
+        // --- TYPEWRITER LOG ENTRY HELPER ---
+        function addLogEntry({ code, speaker, roleClass, text, isAlert = false }, onComplete) {
+            const logEntries = document.getElementById('logEntries');
+            const transcriptContainer = document.getElementById('transcriptContainer');
+
+            const entryDiv = document.createElement('div');
+            entryDiv.className = isAlert
+                ? 'p-2.5 rounded-lg border border-pink-500/70 bg-pink-950/60 text-pink-200 shadow-md shadow-pink-500/10'
+                : 'p-2 rounded-lg bg-slate-950/75 border border-slate-800/90';
+
+            const now = new Date();
+            const timestamp = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+            entryDiv.innerHTML = `
+                <div class="flex items-center justify-between text-[9px] mb-0.5">
+                    <span class="font-extrabold tracking-wider ${roleClass}">[${code}] ${speaker}</span>
+                    <span class="text-slate-500">${timestamp}</span>
+                </div>
+                <p class="log-text text-slate-100 blink-cursor"></p>
+            `;
+
+            logEntries.appendChild(entryDiv);
+            transcriptContainer.scrollTop = transcriptContainer.scrollHeight;
+
+            const textEl = entryDiv.querySelector('.log-text');
+            let idx = 0;
+            const speed = isAlert ? 22 : 26;
+
+            clearInterval(typingInterval);
+            typingInterval = setInterval(() => {
+                if (idx < text.length) {
+                    textEl.textContent += text.charAt(idx);
+                    if (idx % 3 === 0) playBlip(isAlert ? 1046 : 740);
+                    idx++;
+                    transcriptContainer.scrollTop = transcriptContainer.scrollHeight;
+                } else {
+                    clearInterval(typingInterval);
+                    textEl.classList.remove('blink-cursor');
+                    if (onComplete) onComplete();
+                }
+            }, speed);
+        }
+
+        // --- TRIGGER WHOLESOME OVERLOAD SHIFT ---
+        function triggerWholesomeOverload() {
+            const frame = document.getElementById('cadFrame');
+            frame.classList.add('wholesome-mode');
+
+            const banner = document.getElementById('alertBanner');
+            banner.classList.remove('alert-banner-urgent');
+            banner.classList.add('alert-banner-wholesome');
+
+            document.getElementById('alertIcon').className = 'inline-block w-2.5 h-2.5 rounded-full bg-pink-400 animate-ping';
+            const bannerText = document.getElementById('alertBannerText');
+            bannerText.textContent = 'WHOLESOME OVERLOAD DETECTED ❤️';
+            bannerText.className = 'text-[11px] font-extrabold tracking-widest text-pink-300 uppercase';
+
+            const threatBadge = document.getElementById('threatBadge');
+            threatBadge.textContent = 'WHOLESOME OVERLOAD ❤️';
+            threatBadge.className = 'px-1.5 py-0.2 bg-pink-950 text-pink-300 border border-pink-400/60 rounded font-bold';
+
+            const priority = document.getElementById('displayPriority');
+            priority.textContent = 'CODE 143 - HEART MELT';
+            priority.className = 'font-bold text-pink-400 block mt-0.5';
+
+            playBlip(1318, "16n");
+            setTimeout(() => playBlip(1567, "8n"), 120);
+            startHearts();
+        }
+
+        // --- MAIN DISPATCH SEQUENCE ---
+        function runDispatchSequence() {
+            // Reset UI
+            sequenceTimers.forEach(t => clearTimeout(t));
+            sequenceTimers = [];
+            clearInterval(typingInterval);
+            clearInterval(heartInterval);
+
+            const frame = document.getElementById('cadFrame');
+            frame.classList.remove('wholesome-mode');
+
+            const banner = document.getElementById('alertBanner');
+            banner.classList.add('alert-banner-urgent');
+            banner.classList.remove('alert-banner-wholesome');
+
+            document.getElementById('alertIcon').className = 'inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+            const bannerText = document.getElementById('alertBannerText');
+            bannerText.textContent = 'INCOMING 911 EMERGENCY CALL';
+            bannerText.className = 'text-[11px] font-extrabold tracking-widest text-rose-400 uppercase';
+
+            const threatBadge = document.getElementById('threatBadge');
+            threatBadge.textContent = 'STATUS: CRITICAL';
+            threatBadge.className = 'px-1.5 py-0.2 bg-rose-950 text-rose-400 border border-rose-500/40 rounded font-bold';
+
+            const priority = document.getElementById('displayPriority');
+            priority.textContent = 'CODE 1 - URGENT';
+            priority.className = 'font-bold text-rose-400 block mt-0.5';
+
+            document.getElementById('displayCaller').textContent = config.caller;
+            document.getElementById('verdictFinding').textContent = config.verdict;
+
+            document.getElementById('logEntries').innerHTML = '';
+            document.getElementById('heartsContainer').innerHTML = '';
+            const verdictBox = document.getElementById('verdictBox');
+            verdictBox.classList.add('hidden');
+            verdictBox.classList.remove('verdict-pop');
+
+            startCallTimer();
+
+            // Step-by-step script execution
+            const script = [
+                {
+                    code: "LOG 01",
+                    speaker: "DISPATCH",
+                    roleClass: "text-cyan-400",
+                    text: "911, what's your emergency?",
+                    delayAfter: 650
+                },
+                {
+                    code: "LOG 02",
+                    speaker: "CALLER",
+                    roleClass: "text-amber-300",
+                    text: "Yes officer, I need to report a major distraction...",
+                    delayAfter: 700
+                },
+                {
+                    code: "LOG 03",
+                    speaker: "DISPATCH",
+                    roleClass: "text-cyan-400",
+                    text: "Can you describe the suspect?",
+                    delayAfter: 650
+                },
+                {
+                    code: "LOG 04",
+                    speaker: "CALLER",
+                    roleClass: "text-amber-300",
+                    text: config.compliment,
+                    delayAfter: 800
+                },
+                {
+                    code: "LOG 05",
+                    speaker: "SYSTEM ALERT",
+                    roleClass: "text-pink-400",
+                    text: "SMILE DETECTED ON CAMERA / SCREEN -> INITIATING WHOLESOME OVERLOAD ❤️",
+                    isAlert: true,
+                    onStart: () => triggerWholesomeOverload(),
+                    delayAfter: 650
+                }
+            ];
+
+            function playStep(index) {
+                if (index >= script.length) {
+                    // Show Stage 3 Final Verdict Card
+                    const timer = setTimeout(() => {
+                        verdictBox.classList.remove('hidden');
+                        verdictBox.classList.add('verdict-pop');
+                        const container = document.getElementById('transcriptContainer');
+                        container.scrollTop = container.scrollHeight;
+                    }, 350);
+                    sequenceTimers.push(timer);
+                    return;
+                }
+
+                const step = script[index];
+                if (step.onStart) step.onStart();
+
+                addLogEntry(step, () => {
+                    const timer = setTimeout(() => {
+                        playStep(index + 1);
+                    }, step.delayAfter);
+                    sequenceTimers.push(timer);
+                });
+            }
+
+            // Initial ring delay before Log 01 starts
+            const initialTimer = setTimeout(() => {
+                playStep(0);
+            }, 900);
+            sequenceTimers.push(initialTimer);
+        }
+
+        function restartSequence() {
+            runDispatchSequence();
+        }
+
+        // --- RECORDING / CLEAN FULLSCREEN MODE ---
+        function toggleRecordingMode(enableClean) {
+            const toolbar = document.getElementById('creatorToolbar');
+            const showBtn = document.getElementById('showControlsBtn');
+            const footerTag = document.getElementById('footerRightTag');
+            const toast = document.getElementById('recToast');
+
+            if (enableClean) {
+                document.body.classList.add('recording-clean');
+                toolbar.classList.add('hidden');
+                showBtn.classList.remove('hidden');
+                footerTag.classList.add('hidden');
+
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 2600);
+
+                // Attempt native fullscreen if supported
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+                restartSequence();
+            } else {
+                document.body.classList.remove('recording-clean');
+                toolbar.classList.remove('hidden');
+                showBtn.classList.add('hidden');
+                footerTag.classList.remove('hidden');
+
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+        }
+
+        // --- CUSTOMIZE MODAL CONTROLS ---
+        function toggleCustomizeModal() {
+            const modal = document.getElementById('customizeModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function applyCustomization() {
+            const callerVal = document.getElementById('inputCaller').value.trim();
+            const compVal = document.getElementById('inputCompliment').value.trim();
+            const verdVal = document.getElementById('inputVerdict').value.trim();
+
+            if (callerVal) config.caller = callerVal.toUpperCase();
+            if (compVal) config.compliment = compVal;
+            if (verdVal) config.verdict = verdVal.toUpperCase();
+
+            toggleCustomizeModal();
+            restartSequence();
+        }
+
+        // Start automatically on page load
+        window.onload = function() {
+            runDispatchSequence();
+        };
+    </script>
+</body>
+</html>
